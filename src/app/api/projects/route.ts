@@ -1,6 +1,6 @@
 import { NextResponse } from 'next/server';
 import { connectToDatabase } from '@/lib/mongodb';
-import { Portfolio } from '@/models/Portfolio';
+import { Portfolio, IProject } from '@/models/Portfolio';
 import { authenticateRequest } from '@/lib/auth';
 
 /**
@@ -20,6 +20,10 @@ async function getOrCreateActivePortfolio() {
   if (existing) return existing;
   const created = await Portfolio.create({ profileName: 'Main Portfolio', isActive: true });
   return created.toObject();
+}
+
+function errorMessage(error: unknown, fallback: string): string {
+  return error instanceof Error && error.message ? error.message : fallback;
 }
 
 function unauthorized() {
@@ -51,7 +55,7 @@ export async function GET(req: Request) {
     const id = searchParams.get('id');
 
     const portfolioDoc = await getActivePortfolio();
-    let projects: any[] = portfolioDoc?.projects || [];
+    let projects: IProject[] = portfolioDoc?.projects || [];
 
     if (id) {
       const single = projects.find((p) => p.id === id);
@@ -77,10 +81,10 @@ export async function GET(req: Request) {
     }
 
     return NextResponse.json({ success: true, count: projects.length, data: projects });
-  } catch (error: any) {
+  } catch (error) {
     console.error('Error fetching projects:', error);
     return NextResponse.json(
-      { success: false, error: error.message || 'Failed to fetch projects', data: [] },
+      { success: false, error: errorMessage(error, 'Failed to fetch projects'), data: [] },
       { status: 500 }
     );
   }
@@ -120,7 +124,7 @@ export async function POST(req: Request) {
 
     const doc = await getOrCreateActivePortfolio();
 
-    if ((doc.projects || []).some((p: any) => p.id === project.id)) {
+    if ((doc.projects || []).some((p: IProject) => p.id === project.id)) {
       return NextResponse.json(
         { success: false, error: `A project with id "${project.id}" already exists` },
         { status: 409 }
@@ -133,10 +137,10 @@ export async function POST(req: Request) {
     );
 
     return NextResponse.json({ success: true, message: 'Project added', data: project }, { status: 201 });
-  } catch (error: any) {
+  } catch (error) {
     console.error('Error adding project:', error);
     return NextResponse.json(
-      { success: false, error: error.message || 'Failed to add project' },
+      { success: false, error: errorMessage(error, 'Failed to add project') },
       { status: 500 }
     );
   }
@@ -158,7 +162,7 @@ export async function PUT(req: Request) {
     }
 
     const doc = await getActivePortfolio();
-    const existing = (doc?.projects || []).find((p: any) => p.id === id);
+    const existing = (doc?.projects || []).find((p: IProject) => p.id === id);
     if (!doc || !existing) {
       return NextResponse.json({ success: false, error: 'Project not found' }, { status: 404 });
     }
@@ -189,10 +193,10 @@ export async function PUT(req: Request) {
     );
 
     return NextResponse.json({ success: true, message: 'Project updated', data: merged });
-  } catch (error: any) {
+  } catch (error) {
     console.error('Error updating project:', error);
     return NextResponse.json(
-      { success: false, error: error.message || 'Failed to update project' },
+      { success: false, error: errorMessage(error, 'Failed to update project') },
       { status: 500 }
     );
   }
@@ -213,17 +217,17 @@ export async function DELETE(req: Request) {
     }
 
     const doc = await getActivePortfolio();
-    if (!doc || !(doc.projects || []).some((p: any) => p.id === id)) {
+    if (!doc || !(doc.projects || []).some((p: IProject) => p.id === id)) {
       return NextResponse.json({ success: false, error: 'Project not found' }, { status: 404 });
     }
 
     await Portfolio.updateOne({ _id: doc._id }, { $pull: { projects: { id } } });
 
     return NextResponse.json({ success: true, message: 'Project deleted' });
-  } catch (error: any) {
+  } catch (error) {
     console.error('Error deleting project:', error);
     return NextResponse.json(
-      { success: false, error: error.message || 'Failed to delete project' },
+      { success: false, error: errorMessage(error, 'Failed to delete project') },
       { status: 500 }
     );
   }

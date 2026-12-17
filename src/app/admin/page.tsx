@@ -180,6 +180,8 @@ export default function AdminPage() {
   const [portfolio, setPortfolio] = useState<PortfolioState>(defaultFallbackData);
   const [inquiries, setInquiries] = useState<any[]>([]);
   const [isLoading, setIsLoading] = useState(true);
+  // Tracks the portfolio (DB) fetch so we never render the built-in dummy data while real data is loading
+  const [portfolioStatus, setPortfolioStatus] = useState<'loading' | 'ready' | 'error'>('loading');
   const [isSaving, setIsSaving] = useState(false);
   const [toastMessage, setToastMessage] = useState<string | null>(null);
   const [isUploading, setIsUploading] = useState(false);
@@ -355,32 +357,44 @@ export default function AdminPage() {
     }
   }, [portfolio.theme?.font, portfolio.theme?.headingFont]);
 
-  // Fetch data safely from MongoDB
-  const fetchAdminData = async () => {
+  // Portfolio data is public (GET /api/portfolio), so it is fetched as soon as /admin opens
+  // - even while the login form is still showing - and not after login.
+  const fetchPortfolioData = async () => {
+    try {
+      const resPort = await fetch('/api/portfolio?all=true', { cache: 'no-store' });
+      if (!resPort.ok) throw new Error(`Portfolio request failed (${resPort.status})`);
+
+      const portJson = await resPort.json();
+      if (!portJson.success || !Array.isArray(portJson.portfolios)) {
+        throw new Error(portJson.error || 'Invalid portfolio response');
+      }
+
+      setAllPortfolios(portJson.portfolios);
+      setActivePortfolioId(portJson.activeId || null);
+
+      // Find which portfolio to load into the workspace editor
+      const activeOrFirst =
+        portJson.portfolios.find((p: any) => p._id === portJson.activeId) ||
+        portJson.portfolios[0];
+
+      if (activeOrFirst) {
+        setPortfolio(activeOrFirst);
+      }
+      setPortfolioStatus('ready');
+    } catch (err) {
+      console.error('Error loading portfolio data:', err);
+      setPortfolioStatus('error');
+    }
+  };
+
+  // Inquiries and blogs require a valid session, so they load right after login (in parallel).
+  const fetchSecureAdminData = async () => {
     try {
       setIsLoading(true);
-      const [resPort, resInq, resBlogs] = await Promise.all([
-        fetch('/api/portfolio?all=true'),
-        fetch('/api/inquiries'),
-        fetch('/api/blogs?all=true'),
+      const [resInq, resBlogs] = await Promise.all([
+        fetch('/api/inquiries', { cache: 'no-store' }),
+        fetch('/api/blogs?all=true', { cache: 'no-store' }),
       ]);
-
-      if (resPort.ok) {
-        const portJson = await resPort.json();
-        if (portJson.success && portJson.portfolios) {
-          setAllPortfolios(portJson.portfolios);
-          setActivePortfolioId(portJson.activeId || null);
-
-          // Find which portfolio to load into the workspace editor
-          const activeOrFirst =
-            portJson.portfolios.find((p: any) => p._id === portJson.activeId) ||
-            portJson.portfolios[0];
-
-          if (activeOrFirst) {
-            setPortfolio(activeOrFirst);
-          }
-        }
-      }
 
       if (resInq.ok) {
         const inqJson = await resInq.json();
@@ -506,9 +520,14 @@ export default function AdminPage() {
     verifySession();
   }, []);
 
+  // Start loading portfolio data immediately on page open (parallel to the session check)
+  useEffect(() => {
+    fetchPortfolioData();
+  }, []);
+
   useEffect(() => {
     if (isAuthenticated) {
-      fetchAdminData();
+      fetchSecureAdminData();
     }
   }, [isAuthenticated]);
 
@@ -776,6 +795,34 @@ export default function AdminPage() {
           <FaSpinner className="w-6 h-6 animate-spin text-white" />
           <span className="text-xs text-neutral-400">Loading...</span>
         </div>
+      </main>
+    );
+  }
+
+  // Logged in, but DB data is not here yet -> show a loader instead of the dummy fallback content
+  if (isAuthenticated && portfolioStatus !== 'ready') {
+    return (
+      <main className="min-h-screen bg-neutral-950 text-white flex items-center justify-center p-4">
+        {portfolioStatus === 'error' ? (
+          <div className="flex flex-col items-center gap-3 text-center">
+            <span className="text-sm text-neutral-200">Could not load portfolio data.</span>
+            <button
+              type="button"
+              onClick={() => {
+                setPortfolioStatus('loading');
+                fetchPortfolioData();
+              }}
+              className="px-4 py-1.5 rounded-lg bg-white text-neutral-900 text-xs font-bold cursor-pointer hover:bg-neutral-200 transition-all"
+            >
+              Retry
+            </button>
+          </div>
+        ) : (
+          <div className="flex flex-col items-center gap-3">
+            <FaSpinner className="w-6 h-6 animate-spin text-white" />
+            <span className="text-xs text-neutral-400">Loading your portfolio...</span>
+          </div>
+        )}
       </main>
     );
   }
