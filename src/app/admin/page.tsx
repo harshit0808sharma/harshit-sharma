@@ -574,29 +574,41 @@ export default function AdminPage() {
     }
   };
 
-  const handleSaveToMongoDB = async (stateToSave?: PortfolioState) => {
+  const handleSaveToMongoDB = async (stateToSave?: PortfolioState): Promise<boolean> => {
     const payload = stateToSave || portfolio;
     setIsSaving(true);
     try {
       const res = await fetch('/api/portfolio', {
         method: 'POST',
+        credentials: 'include',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({ ...payload, _id: portfolio._id }),
       });
 
-      const json = await res.json();
-      if (json.success && json.data) {
+      const json = await res.json().catch(() => ({}));
+      if (res.ok && json.success && json.data) {
         setPortfolio(json.data);
         setAllPortfolios((prev) =>
           prev.map((item) => (item._id === json.data._id ? json.data : item))
         );
-        showToast('Changes saved successfully!');
+        if (activePortfolioId && json.data._id && json.data._id !== activePortfolioId) {
+          showToast('Saved to a DRAFT profile - it is not live. Use "Set Active" to show it on the website.');
+        } else {
+          showToast('Changes saved successfully!');
+        }
+        return true;
+      }
+      if (res.status === 401) {
+        setIsAuthenticated(false);
+        showToast('Session expired. Please log in again.');
       } else {
         showToast('Save failed: ' + (json.error || 'Server error'));
       }
+      return false;
     } catch (err) {
       console.error('Save error:', err);
       showToast('Network error while saving');
+      return false;
     } finally {
       setIsSaving(false);
     }
@@ -2269,10 +2281,14 @@ export default function AdminPage() {
                         </button>
                         <button
                           type="button"
-                          onClick={() => {
+                          onClick={async () => {
+                            if (!confirm(`Delete project "${proj.title}"?`)) return;
+                            const previous = portfolio;
                             const updated = projects.filter((p) => p.id !== proj.id);
-                            setPortfolio({ ...portfolio, projects: updated });
-                            showToast('Project removed (Click Save Changes to apply)');
+                            const next = { ...portfolio, projects: updated };
+                            setPortfolio(next);
+                            const ok = await handleSaveToMongoDB(next);
+                            if (!ok) setPortfolio(previous);
                           }}
                           className="p-1.5 rounded-lg text-neutral-400 hover:text-red-600 hover:bg-red-50 transition-colors cursor-pointer"
                           title="Delete Project"
@@ -3431,18 +3447,32 @@ export default function AdminPage() {
                 </button>
                 <button
                   type="button"
-                  onClick={() => {
-                    let updated;
-                    if (projectModal.isEditing) {
-                      updated = projects.map((p) =>
-                        p.id === projectModal.data.id ? projectModal.data : p
-                      );
-                    } else {
-                      updated = [projectModal.data, ...projects];
+                  disabled={isSaving}
+                  onClick={async () => {
+                    const d = projectModal.data;
+                    if (!d.title?.trim() || !d.description?.trim() || !d.category?.trim()) {
+                      showToast('Title, category and description are required');
+                      return;
                     }
-                    setPortfolio({ ...portfolio, projects: updated });
-                    setProjectModal({ ...projectModal, isOpen: false });
-                    showToast('Project updated (Click Save Changes to apply)');
+                    const cleaned = {
+                      ...d,
+                      id: d.id || `p-${Date.now()}`,
+                      title: d.title.trim(),
+                      image: d.image?.trim() || '',
+                      tags: Array.isArray(d.tags) ? d.tags : [],
+                    };
+                    const previous = portfolio;
+                    const updated = projectModal.isEditing
+                      ? projects.map((p) => (p.id === cleaned.id ? cleaned : p))
+                      : [cleaned, ...projects];
+                    const next = { ...portfolio, projects: updated };
+                    setPortfolio(next);
+                    const ok = await handleSaveToMongoDB(next);
+                    if (ok) {
+                      setProjectModal({ ...projectModal, isOpen: false });
+                    } else {
+                      setPortfolio(previous);
+                    }
                   }}
                   className="px-4 py-1.5 rounded-lg bg-black text-white hover:bg-neutral-800 text-xs font-bold cursor-pointer transition-all shadow-xs"
                 >

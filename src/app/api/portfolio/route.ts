@@ -31,7 +31,7 @@ export async function GET(req: Request) {
     }
 
     // Default: Return the active portfolio for the public website
-    let portfolioDoc = await Portfolio.findOne({ isActive: true }).lean();
+    let portfolioDoc = await Portfolio.findOne({ isActive: true }).sort({ createdAt: -1 }).lean();
     if (!portfolioDoc) {
       // Fallback: If no document marked active, use the latest document and mark it active
       portfolioDoc = await Portfolio.findOne().sort({ createdAt: -1 }).lean();
