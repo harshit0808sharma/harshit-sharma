@@ -1,4 +1,6 @@
 import { NextResponse } from 'next/server';
+import { revalidateTag } from 'next/cache';
+import { PORTFOLIO_TAG } from '@/lib/portfolio-cache';
 import { connectToDatabase } from '@/lib/mongodb';
 import { Portfolio, IProject } from '@/models/Portfolio';
 import { authenticateRequest } from '@/lib/auth';
@@ -91,7 +93,7 @@ export async function GET(req: Request) {
 }
 
 // POST /api/projects -> add a new project (placed first, like the admin panel does)
-export async function POST(req: Request) {
+async function handlePOST(req: Request) {
   try {
     const authUser = await authenticateRequest(req);
     if (!authUser) return unauthorized();
@@ -147,7 +149,7 @@ export async function POST(req: Request) {
 }
 
 // PUT /api/projects?id=<id> (or id in body) -> update fields of an existing project
-export async function PUT(req: Request) {
+async function handlePUT(req: Request) {
   try {
     const authUser = await authenticateRequest(req);
     if (!authUser) return unauthorized();
@@ -203,7 +205,7 @@ export async function PUT(req: Request) {
 }
 
 // DELETE /api/projects?id=<id> -> remove a project
-export async function DELETE(req: Request) {
+async function handleDELETE(req: Request) {
   try {
     const authUser = await authenticateRequest(req);
     if (!authUser) return unauthorized();
@@ -231,4 +233,26 @@ export async function DELETE(req: Request) {
       { status: 500 }
     );
   }
+}
+
+
+export async function POST(req: Request) {
+  const res = await handlePOST(req);
+  // Data changed -> drop the cached copy so visitors get the new content right away
+  if (res.ok) revalidateTag(PORTFOLIO_TAG, { expire: 0 });
+  return res;
+}
+
+export async function PUT(req: Request) {
+  const res = await handlePUT(req);
+  // Data changed -> drop the cached copy so visitors get the new content right away
+  if (res.ok) revalidateTag(PORTFOLIO_TAG, { expire: 0 });
+  return res;
+}
+
+export async function DELETE(req: Request) {
+  const res = await handleDELETE(req);
+  // Data changed -> drop the cached copy so visitors get the new content right away
+  if (res.ok) revalidateTag(PORTFOLIO_TAG, { expire: 0 });
+  return res;
 }

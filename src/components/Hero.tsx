@@ -5,9 +5,29 @@ import { FaPlay } from 'react-icons/fa6';
 import { BsArrowUpRight } from 'react-icons/bs';
 import { usePortfolio } from '@/context/PortfolioContext';
 import { HandDrawnPenStroke } from '@/components/SectionHeading';
+import { optimizeImage } from '@/lib/image';
 
 export function Hero() {
-  const { data } = usePortfolio();
+  const { data, isLoading } = usePortfolio();
+
+  // Data still on its way (only when the server could not supply it): show a placeholder, not a blank page
+  if (!data?.hero && isLoading) {
+    return (
+      <section id="home" aria-busy="true" className="pt-24 sm:pt-32 px-4 sm:px-8 max-w-6xl mx-auto">
+        <div className="grid grid-cols-1 lg:grid-cols-12 gap-8 items-center animate-pulse">
+          <div className="lg:col-span-6 flex flex-col gap-4 py-6">
+            <div className="h-7 w-36 rounded bg-[#1E3A2B]/10" />
+            <div className="h-12 w-3/4 rounded bg-[#1E3A2B]/10" />
+            <div className="h-12 w-2/3 rounded bg-[#1E3A2B]/10" />
+            <div className="h-4 w-full max-w-md rounded bg-[#1E3A2B]/10" />
+            <div className="h-4 w-5/6 max-w-md rounded bg-[#1E3A2B]/10" />
+            <div className="h-11 w-40 rounded-full bg-[#1E3A2B]/10 mt-2" />
+          </div>
+          <div className="lg:col-span-6 h-[360px] sm:h-[480px] rounded-3xl bg-[#1E3A2B]/5" />
+        </div>
+      </section>
+    );
+  }
 
   // If no data is returned from DB, show nothing per user instruction
   if (!data?.hero) {
@@ -107,7 +127,9 @@ export function Hero() {
           <div className="relative z-10 flex justify-center items-end w-full">
             {/* eslint-disable-next-line @next/next/no-img-element */}
             <img
-              src={hero.avatarUrl || '/assets/hero-image.png'}
+              fetchPriority="high"
+              decoding="async"
+              src={optimizeImage(hero.avatarUrl || '/assets/hero-image.png', 900)}
               alt={`${hero.name} - ${hero.title}`}
               className="h-[450px] sm:h-[510px] lg:h-[560px] w-auto max-w-[360px] sm:max-w-[430px] lg:max-w-[500px] object-contain object-bottom pointer-events-none drop-shadow-xl block"
             />

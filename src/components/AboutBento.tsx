@@ -56,7 +56,7 @@ export function AboutBento() {
               <div className="absolute left-2 sm:left-6 top-4 w-36 sm:w-44 bg-white p-2.5 pb-4 rounded-xl polaroid-shadow border border-[#E8DFD3] text-[#2A2825] transition-transform hover:-translate-y-1 hover:rotate-[-6deg] rotate-[-5deg] cursor-pointer">
                 <div className="aspect-[4/5] rounded-lg overflow-hidden bg-[#EFE9DF]">
                   {/* eslint-disable-next-line @next/next/no-img-element */}
-                  <img
+                  <img loading="lazy" decoding="async"
                     src="https://images.unsplash.com/photo-1534528741775-53994a69daeb?auto=format&fit=crop&w=600&q=80"
                     alt="Travel"
                     className="w-full h-full object-cover"
@@ -71,7 +71,7 @@ export function AboutBento() {
               <div className="absolute right-2 sm:right-6 top-8 w-36 sm:w-44 bg-white p-2.5 pb-4 rounded-xl polaroid-shadow border border-[#E8DFD3] text-[#2A2825] z-10 transition-transform hover:-translate-y-1 hover:rotate-[7deg] rotate-[6deg] cursor-pointer">
                 <div className="aspect-[4/5] rounded-lg overflow-hidden bg-[#EFE9DF]">
                   {/* eslint-disable-next-line @next/next/no-img-element */}
-                  <img
+                  <img loading="lazy" decoding="async"
                     src="https://images.unsplash.com/photo-1540420773420-3366772f4999?auto=format&fit=crop&w=600&q=80"
                     alt="Food cuisine"
                     className="w-full h-full object-cover"

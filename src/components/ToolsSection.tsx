@@ -17,7 +17,7 @@ export function ToolsSection() {
     if (customIconUrl && customIconUrl.trim()) {
       return (
         // eslint-disable-next-line @next/next/no-img-element
-        <img
+        <img loading="lazy" decoding="async"
           src={customIconUrl}
           alt={name}
           className="w-8 h-8 sm:w-9 sm:h-9 object-contain"

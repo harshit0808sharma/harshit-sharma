@@ -3,14 +3,27 @@
 import React, { useState } from 'react';
 import Link from 'next/link';
 import { usePortfolio } from '@/context/PortfolioContext';
+import { optimizeImage } from '@/lib/image';
 import { SectionHeading } from '@/components/SectionHeading';
 import { FaArrowUpRightFromSquare, FaGithub } from 'react-icons/fa6';
 import { getBrandIconComponent } from '@/components/DynamicIcon';
 
 export function ProjectsSection() {
-  const { data } = usePortfolio();
+  const { data, isLoading } = usePortfolio();
   const allProjects = data?.projects || [];
   const [selectedCategory, setSelectedCategory] = useState<string>('All');
+
+  if (allProjects.length === 0 && isLoading) {
+    return (
+      <section id="projects" aria-busy="true" className="py-16 px-4 sm:px-8 max-w-6xl mx-auto">
+        <div className="grid grid-cols-1 md:grid-cols-3 gap-6 animate-pulse">
+          {[0, 1, 2].map((i) => (
+            <div key={i} className="rounded-3xl bg-[#1E3A2B]/5 aspect-[4/5]" />
+          ))}
+        </div>
+      </section>
+    );
+  }
 
   if (allProjects.length === 0) {
     return null;
@@ -88,7 +101,9 @@ export function ProjectsSection() {
               <div className="relative aspect-[16/10] overflow-hidden bg-[#1E3A2B]/5">
                 {/* eslint-disable-next-line @next/next/no-img-element */}
                 <img
-                  src={project.image || 'https://images.unsplash.com/photo-1551288049-bebda4e38f71?auto=format&fit=crop&w=800&q=80'}
+                  loading="lazy"
+                  decoding="async"
+                  src={optimizeImage(project.image, 800) || 'https://images.unsplash.com/photo-1551288049-bebda4e38f71?auto=format&fit=crop&w=800&q=80'}
                   alt={project.title}
                   className="w-full h-full object-cover group-hover:scale-105 transition-transform duration-500"
                 />

@@ -22,7 +22,7 @@ export function SkillsSection() {
       return (
         <div className="w-8 h-8 rounded-xl bg-stone-50 border border-stone-200 flex items-center justify-center p-1 overflow-hidden shadow-xs">
           {/* eslint-disable-next-line @next/next/no-img-element */}
-          <img
+          <img loading="lazy" decoding="async"
             src={customIconUrl}
             alt={name}
             className="w-full h-full object-contain"

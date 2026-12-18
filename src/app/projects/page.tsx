@@ -3,6 +3,7 @@
 import React, { useState } from 'react';
 import Link from 'next/link';
 import { usePortfolio } from '@/context/PortfolioContext';
+import { optimizeImage } from '@/lib/image';
 import { SectionHeading } from '@/components/SectionHeading';
 import { FaArrowLeft, FaArrowUpRightFromSquare, FaGithub } from 'react-icons/fa6';
 import { motion, AnimatePresence } from 'framer-motion';
@@ -150,7 +151,9 @@ export default function ProjectsPage() {
                     <div className="relative aspect-[16/10] overflow-hidden bg-[#1E3A2B]/5">
                       {/* eslint-disable-next-line @next/next/no-img-element */}
                       <img
-                        src={project.image || 'https://images.unsplash.com/photo-1551288049-bebda4e38f71?auto=format&fit=crop&w=800&q=80'}
+                        loading="lazy"
+                        decoding="async"
+                        src={optimizeImage(project.image, 800) || 'https://images.unsplash.com/photo-1551288049-bebda4e38f71?auto=format&fit=crop&w=800&q=80'}
                         alt={project.title}
                         className="w-full h-full object-cover group-hover:scale-105 transition-transform duration-500"
                       />

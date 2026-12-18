@@ -6,9 +6,13 @@ import { usePortfolio } from '@/context/PortfolioContext';
 import { TbMenu2, TbX } from 'react-icons/tb';
 
 export function Navbar() {
-  const { data } = usePortfolio();
+  const { data, isLoading } = usePortfolio();
   const [activeTab, setActiveTab] = useState('Home');
   const [isMobileMenuOpen, setIsMobileMenuOpen] = useState(false);
+
+  if (!data?.hero && isLoading) {
+    return <div aria-hidden="true" className="h-16 w-full" />;
+  }
 
   // If no DB data, render nothing per user instruction
   if (!data?.hero) {

@@ -33,7 +33,7 @@ export function Footer() {
             <Link href="/" className="flex items-center gap-3 group mb-4">
               {hero.logoUrl ? (
                 // eslint-disable-next-line @next/next/no-img-element
-                <img
+                <img loading="lazy" decoding="async"
                   src={hero.logoUrl}
                   alt={hero.logoText || name}
                   className="h-10 w-auto max-w-[150px] object-contain rounded-lg"

@@ -4,6 +4,7 @@ import React from 'react';
 import { FaArrowDown } from 'react-icons/fa6';
 import { usePortfolio } from '@/context/PortfolioContext';
 import { HandDrawnPenStroke } from '@/components/SectionHeading';
+import { optimizeImage } from '@/lib/image';
 
 export function AboutSection() {
   const { data } = usePortfolio();
@@ -39,7 +40,9 @@ export function AboutSection() {
             <div className="w-full h-full rounded-full bg-[var(--theme-accent,#FFB800)] relative overflow-hidden flex items-end justify-center shadow-lg">
               {/* eslint-disable-next-line @next/next/no-img-element */}
               <img
-                src={about.avatarUrl || hero?.avatarUrl || '/assets/hero-image.png'}
+                loading="lazy"
+                decoding="async"
+                src={optimizeImage(about.avatarUrl || hero?.avatarUrl || '/assets/hero-image.png', 900)}
                 alt={hero?.name || 'Harshit Sharma'}
                 className="w-[95%] h-[95%] object-cover object-top pointer-events-none drop-shadow-md"
               />

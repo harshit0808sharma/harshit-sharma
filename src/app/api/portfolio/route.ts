@@ -1,4 +1,6 @@
 import { NextResponse } from 'next/server';
+import { revalidateTag } from 'next/cache';
+import { PORTFOLIO_TAG } from '@/lib/portfolio-cache';
 import { connectToDatabase } from '@/lib/mongodb';
 import { Portfolio } from '@/models/Portfolio';
 import { authenticateRequest } from '@/lib/auth';
@@ -54,7 +56,7 @@ export async function GET(req: Request) {
   }
 }
 
-export async function POST(req: Request) {
+async function handlePOST(req: Request) {
   try {
     const authUser = await authenticateRequest(req);
     if (!authUser) {
@@ -228,4 +230,12 @@ export async function POST(req: Request) {
       { status: 500 }
     );
   }
+}
+
+
+export async function POST(req: Request) {
+  const res = await handlePOST(req);
+  // Data changed -> drop the cached copy so visitors get the new content right away
+  if (res.ok) revalidateTag(PORTFOLIO_TAG, { expire: 0 });
+  return res;
 }
