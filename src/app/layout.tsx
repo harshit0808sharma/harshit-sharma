@@ -42,11 +42,27 @@ export const viewport = {
   initialScale: 1,
 };
 
-export const metadata: Metadata = {
-  title: 'Harshit Sharma - Full-Stack Software Engineer & Distributed Systems Developer',
-  description:
-    'Full-Stack Software Engineer specializing in scalable web applications, distributed backend microservices, and cloud architectures with Next.js, Node.js, and TypeScript.',
-};
+const DEFAULT_TITLE =
+  'Harshit Sharma - Full-Stack Software Engineer & Distributed Systems Developer';
+const DEFAULT_DESCRIPTION =
+  'Full-Stack Software Engineer specializing in scalable web applications, distributed backend microservices, and cloud architectures with Next.js, Node.js, and TypeScript.';
+
+// Title and tab icon come from the saved portfolio on the server, so they are already in the
+// HTML <head> (no client-side swap, no flash of the default Next.js icon).
+export async function generateMetadata(): Promise<Metadata> {
+  const hero = (await getCachedPortfolio())?.hero;
+  const favicon = hero?.faviconUrl?.trim();
+  const title = hero?.name
+    ? `${hero.name}${hero.title ? ` - ${hero.title}` : ''}`
+    : DEFAULT_TITLE;
+
+  return {
+    title,
+    description: DEFAULT_DESCRIPTION,
+    // One icon link only: the saved favicon, or the bundled default from /public
+    icons: { icon: favicon || '/favicon.ico' },
+  };
+}
 
 export default function RootLayout({
   children,
